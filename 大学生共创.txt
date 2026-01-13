@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RanSai - 大学生共创平台</title>
+    
+    <!-- 样式库 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel 用于在浏览器编译 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide 图标库 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide-react@latest/dist/lucide-react.js"></script>
+
+    <style>
+      body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+      /* 隐藏滚动条但保留功能 */
+      .hide-scrollbar::-webkit-scrollbar {
+          height: 8px;
+      }
+      .hide-scrollbar::-webkit-scrollbar-thumb {
+          background-color: #cbd5e1;
+          border-radius: 4px;
+      }
+      /* 动画效果 */
+      .animate-in { animation: fadeIn 0.3s ease-out; }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // ==========================================
+        // 1. 常量与模拟数据 (Constants & Mock Data)
+        // ==========================================
+        const { useState, useEffect, useRef } = React;
+        // 获取 Lucide 图标
+        const { 
+            Plus, Layout, Settings, Users, PieChart, Flame, ChevronDown, User, 
+            DollarSign, Wallet, Shield, CreditCard, Tag, Filter, XCircle,
+            Clock, CheckCircle, AlertCircle, ListTodo, Loader2, FileSearch, Megaphone,
+            X, Upload, Calendar, ExternalLink, MessageSquare, FileText, Paperclip, 
+            Trash2, BellRing, School, Phone, IdCard, Lock, ArrowRight, ShieldAlert, Info,
+            Send, Hash, Image: ImageIcon, Smile, MoreHorizontal, Search, Bell, SmilePlus, ShieldCheck
+        } = LucideReact;
+
+        const Role = {
+            STUDENT: '学生 (Student)',
+            PM: '项目经理 (PM)',
+            FINANCE: '财务 (Finance)'
+        };
+
+        const TaskStatus = {
+            OPEN: 'OPEN',
+            IN_PROGRESS: 'IN_PROGRESS',
+            REVIEW: 'REVIEW',
+            APPROVED: 'APPROVED',
+            PAID: 'PAID'
+        };
+
+        const INITIAL_TASKS = [
+            {
+                id: 't-101',
+                title: '动漫锦标赛剧情征集',
+                description: '我们需要为即将到来的秋季电子竞技锦标赛开场动画编写引人入胜的剧本。主题：“浴火重生”。时长：3分钟。',
+                reward: 500,
+                tags: ['创意写作', '动漫'],
+                status: TaskStatus.OPEN,
+                createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+                deadline: '2023-11-15',
+                comments: []
+            },
+            {
+                id: 't-102',
+                title: '设计专属吉祥物 IP',
+                description: '为“燃赛”平台设计一个吉祥物角色。需要充满活力，以火焰为主题，符合Z世代审美。',
+                reward: 1200,
+                tags: ['设计', '插画'],
+                status: TaskStatus.IN_PROGRESS,
+                assignedStudent: 'Alex Chen',
+                studentContact: 'alex@uni.edu',
+                assignedStudentSchool: '清华大学',
+                studentId: '2021001',
+                studentPhone: '13800138000',
+                createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+                deadline: '2023-11-20',
+                comments: []
+            },
+            {
+                id: 't-103',
+                title: '协助 AI 模型 RLHF 微调',
+                description: '参与我们新校园助手机器人的基于人类反馈的强化学习。需要完成500轮对话评分。',
+                reward: 300,
+                tags: ['AI', '数据标注'],
+                status: TaskStatus.REVIEW,
+                assignedStudent: 'Sarah Lee',
+                studentContact: 'sarah.lee@uni.edu',
+                studentSchool: '北京大学',
+                studentId: '2022005',
+                studentPhone: '13900139000',
+                submissionLink: 'https://docs.google.com/spreadsheets/d/xp...',
+                submissionNote: '按要求完成了500行数据。',
+                createdAt: new Date(Date.now() - 86400000 * 10).toISOString(),
+                deadline: '2023-11-01',
+                comments: []
+            },
+            {
+                id: 't-104',
+                title: '校园品牌大使视频',
+                description: '拍摄一段60秒的Vlog风格视频，向新生介绍燃赛平台。',
+                reward: 150,
+                tags: ['市场营销', '视频'],
+                status: TaskStatus.APPROVED,
+                assignedStudent: 'Mike Ross',
+                submissionLink: 'https://youtube.com/watch?v=...',
+                createdAt: new Date(Date.now() - 86400000 * 12).toISOString(),
+                deadline: '2023-10-30',
+                comments: [],
+                score: 95,
+                feedback: '非常棒的创意！'
+            },
+            {
+                id: 't-105',
+                title: 'Python 数据爬取脚本',
+                description: '编写一个脚本，根据特定关键词从 GitHub 收集开源项目数据。',
+                reward: 600,
+                tags: ['编程', 'Python'],
+                status: TaskStatus.PAID,
+                assignedStudent: 'Jin Yang',
+                createdAt: new Date(Date.now() - 86400000 * 20).toISOString(),
+                deadline: '2023-10-15',
+                comments: [],
+                score: 100,
+                feedback: '代码整洁高效。'
+            }
+        ];
+
+        // ==========================================
+        // 2. 服务与存储 (Store Service)
+        // ==========================================
+        const STORAGE_KEY = 'ransai_tasks_v1';
+
+        const getTasks = () => {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (!stored) {
+                return INITIAL_TASKS;
+            }
+            try {
+                return JSON.parse(stored);
+            } catch (e) {
+                console.error("Failed to parse tasks", e);
+                return INITIAL_TASKS;
+            }
+        };
+
+        const saveTasks = (tasks) => {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        };
+
+        // ==========================================
+        // 3. 子组件 (Components)
+        // ==========================================
+
+        // --- NotificationToast ---
+        const NotificationToast = ({ notifications, onDismiss }) => {
+            return (
+                <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-3 pointer-events-none">
+                {notifications.map((note) => (
+                    <div 
+                    key={note.id} 
+                    className={`
+                        pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl text-white min-w-[320px] max-w-sm 
+                        animate-in slide-in-from-right-10 fade-in duration-300 transform transition-all
+                        ${note.type === 'success' ? 'bg-emerald-600' : ''}
+                        ${note.type === 'error' ? 'bg-rose-600' : ''}
+                        ${note.type === 'info' ? 'bg-blue-600' : ''}
+                    `}
+                    >
+                        {note.type === 'success' && <CheckCircle className="shrink-0" size={20} />}
+                        {note.type === 'error' && <AlertCircle className="shrink-0" size={20} />}
+                        {note.type === 'info' && <Info className="shrink-0" size={20} />}
+                        
+                        <span className="text-sm font-medium flex-1 leading-snug">{note.message}</span>
+                        
+                        <button 
+                            onClick={() => onDismiss(note.id)} 
+                            className="hover:bg-white/20 rounded-full p-1 transition-colors shrink-0">
+                            <X size={16} />
+                        </button>
+                    </div>
+                ))}
+                </div>
+            );
+        };
+
+        // --- UserProfileModal ---
+        const UserProfileModal = ({ isOpen, onClose, profile, onSave, onNotify }) => {
+            const [activeTab, setActiveTab] = useState('BASIC');
+            const [formData, setFormData] = useState(profile);
+
+            if (!isOpen) return null;
+
+            const handleSave = () => {
+                if (activeTab === 'BASIC') {
+                    if (!formData.name || !formData.studentId || !formData.phone) {
+                        onNotify("请填写完整的实名认证信息", "error");
+                        return;
+                    }
+                    const updated = { ...formData, isVerified: true };
+                    onSave(updated);
+                    onNotify("实名认证信息已保存", "success");
+                } else {
+                    if (!formData.bankAccount || !formData.bankName) {
+                        onNotify("请填写完整的银行账户信息", "error");
+                        return;
+                    }
+                    onSave(formData);
+                    onNotify("收款账户已绑定", "success");
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-in fade-in">
+                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                    <div className="flex h-full">
+                        {/* Sidebar Tabs */}
+                        <div className="w-1/3 bg-slate-50 border-r border-gray-100 p-4 space-y-2">
+                            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 px-2">账户中心</h3>
+                            <button onClick={() => setActiveTab('BASIC')} className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 transition-all ${activeTab === 'BASIC' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'text-gray-600 hover:bg-white hover:shadow-sm'}`}>
+                                <User size={18}/> <span className="font-bold text-sm">实名认证</span>
+                            </button>
+                            <button onClick={() => setActiveTab('FINANCE')} className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 transition-all ${activeTab === 'FINANCE' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'text-gray-600 hover:bg-white hover:shadow-sm'}`}>
+                                <Wallet size={18}/> <span className="font-bold text-sm">收款账户</span>
+                            </button>
+                            <div className="mt-8 p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                                <div className="flex items-center gap-2 text-indigo-800 font-bold text-sm mb-1"><ShieldCheck size={16}/> 信誉分</div>
+                                <div className="text-2xl font-bold text-indigo-600">{profile.creditScore}</div>
+                                <p className="text-[10px] text-indigo-400 mt-1">完成任务可提升信誉分</p>
+                            </div>
+                        </div>
+                        {/* Content Area */}
+                        <div className="w-2/3 p-8 overflow-y-auto">
+                            <div className="flex justify-between items-center mb-6">
+                                <h2 className="text-xl font-bold text-gray-800">{activeTab === 'BASIC' ? '基本信息与认证' : '绑定提现账户'}</h2>
+                                <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full text-gray-400"><X size={20}/></button>
+                            </div>
+                            {activeTab === 'BASIC' && (
+                                <div className="space-y-5">
+                                    <div className="bg-yellow-50 p-3 rounded-lg text-xs text-yellow-700 border border-yellow-100 mb-4">⚠️ 请务必填写真实信息，这将作为任务领取和结算的唯一凭证。</div>
+                                    <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">真实姓名</label><input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm"/></div>
+                                    <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">学校全称</label><input type="text" value={formData.school} onChange={e => setFormData({...formData, school: e.target.value})} className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm"/></div>
+                                    <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">学号</label><input type="text" value={formData.studentId} onChange={e => setFormData({...formData, studentId: e.target.value})} className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm"/></div>
+                                    <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">手机号码</label><input type="text" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm"/></div>
+                                </div>
+                            )}
+                            {activeTab === 'FINANCE' && (
+                                <div className="space-y-5">
+                                    <div className="bg-blue-50 p-3 rounded-lg text-xs text-blue-700 border border-blue-100 mb-4">🔒 银行卡信息仅用于发放奖金，平台将严格加密存储。</div>
+                                    <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">开户银行</label><input type="text" value={formData.bankName || ''} onChange={e => setFormData({...formData, bankName: e.target.value})} className="w-full px-4 py-2.5 border border-gray-300 rounded-xl outline-none text-sm"/></div>
+                                    <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">银行卡号</label><input type="text" value={formData.bankAccount || ''} onChange={e => setFormData({...formData, bankAccount: e.target.value})} className="w-full px-4 py-2.5 border border-gray-300 rounded-xl outline-none text-sm font-mono"/></div>
+                                    <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">支付宝 (备选)</label><input type="text" value={formData.alipay || ''} onChange={e => setFormData({...formData, alipay: e.target.value})} className="w-full px-4 py-2.5 border border-gray-300 rounded-xl outline-none text-sm"/></div>
+                                </div>
+                            )}
+                            <div className="mt-8 pt-4 border-t border-gray-100 flex justify-end">
+                                <button onClick={handleSave} className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md transition-all">保存信息</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        // --- TaskModal ---
+        const TaskModal = ({ task, role, userProfile, isOpen, onClose, onUpdate, onDelete, onNotify, onOpenProfile }) => {
+            const [submissionLink, setSubmissionLink] = useState(task.submissionLink || '');
+            const [submissionNote, setSubmissionNote] = useState(task.submissionNote || '');
+            const [submissionFile, setSubmissionFile] = useState(task.submissionFile || '');
+            const [score, setScore] = useState(task.score || '');
+            const [feedback, setFeedback] = useState(task.feedback || '');
+            const [isAnimating, setIsAnimating] = useState(false);
+
+            if (!isOpen) return null;
+
+            const handleAction = (action) => {
+                setIsAnimating(true);
+                setTimeout(() => { action(); setIsAnimating(false); onClose(); }, 400);
+            };
+
+            const handleApply = () => {
+                if (!userProfile?.isVerified) {
+                    if(confirm("领取任务前需先完成实名认证。是否前往认证？")) { if(onOpenProfile) onOpenProfile(); }
+                    return;
+                }
+                if(confirm(`确认领取任务 "${task.title}" 吗？\n您的实名信息将被提交给项目经理。`)) {
+                    handleAction(() => {
+                        onUpdate({
+                            ...task,
+                            status: TaskStatus.IN_PROGRESS,
+                            assignedStudent: userProfile.name,
+                            studentSchool: userProfile.school,
+                            studentId: userProfile.studentId,
+                            studentPhone: userProfile.phone,
+                            applicationTime: new Date().toISOString()
+                        });
+                        onNotify(`报名成功! 任务已开始`, "success");
+                    });
+                }
+            };
+
+            const handleFileUpload = () => {
+                setSubmissionFile(`project_submission_${Date.now()}.pdf`);
+                onNotify("文件上传成功 (模拟)", "info");
+            };
+
+            const handleSubmit = () => {
+                if (!submissionLink.trim() && !submissionFile) { onNotify("请上传文件或提供作品链接", "error"); return; }
+                handleAction(() => {
+                    onUpdate({ ...task, status: TaskStatus.REVIEW, submissionLink, submissionNote, submissionFile, submissionTime: new Date().toISOString() });
+                    onNotify("作品已提交，等待审核", "success");
+                });
+            };
+
+            const handleApprove = () => {
+                if (score === '' || Number(score) < 0 || Number(score) > 100) { onNotify("请给出合理的评分 (0-100)", "error"); return; }
+                handleAction(() => {
+                    onUpdate({ ...task, status: TaskStatus.APPROVED, score: Number(score), feedback: feedback || "审核通过，表现优秀。" });
+                    onNotify(`审核通过! 评分: ${score}`, "success");
+                });
+            };
+
+            const handleReject = () => {
+                if (!feedback) { onNotify("拒绝作品时请填写修改意见", "error"); return; }
+                handleAction(() => {
+                    onUpdate({ ...task, status: TaskStatus.IN_PROGRESS, feedback });
+                    onNotify("已驳回作品，等待学生修改", "info");
+                });
+            };
+
+            const handlePay = () => {
+                handleAction(() => {
+                    onUpdate({ ...task, status: TaskStatus.PAID });
+                    onNotify("结算成功，款项已支付", "success");
+                });
+            };
+
+            const handleDelete = () => {
+                if(confirm('确定要删除/下架这个任务吗？')) { handleAction(() => { if (onDelete) onDelete(task.id); }); }
+            }
+
+            const renderStatusBadge = (status) => {
+                const config = {
+                    [TaskStatus.OPEN]: { text: '报名中', color: 'bg-rose-100 text-rose-800 border-rose-200' },
+                    [TaskStatus.IN_PROGRESS]: { text: '进行中', color: 'bg-blue-100 text-blue-800 border-blue-200' },
+                    [TaskStatus.REVIEW]: { text: '审核中', color: 'bg-purple-100 text-purple-800 border-purple-200' },
+                    [TaskStatus.APPROVED]: { text: '待结算', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+                    [TaskStatus.PAID]: { text: '已完成', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+                };
+                const c = config[status];
+                return <span className={`px-3 py-1 rounded-md text-xs font-bold border ${c.color}`}>{c.text}</span>;
+            };
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className={`bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto transform transition-all duration-300 ${isAnimating ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}>
+                        <div className="p-6 border-b border-gray-100 flex justify-between items-start sticky top-0 bg-white/95 backdrop-blur z-20">
+                            <div>
+                                <div className="flex items-center gap-3 mb-3">{renderStatusBadge(task.status)} <span className="text-gray-400 text-xs font-mono tracking-wide">ID: {task.id}</span></div>
+                                <h2 className="text-2xl font-bold text-gray-900 leading-tight">{task.title}</h2>
+                            </div>
+                            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-600 transition-colors"><X size={24} /></button>
+                        </div>
+                        <div className="flex flex-col md:flex-row">
+                            <div className="flex-1 p-8 space-y-8 border-r border-gray-100">
+                                <div className="space-y-4">
+                                    <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2"><FileText size={16} className="text-indigo-600"/> 任务详情</h3>
+                                    <div className="text-gray-600 leading-relaxed text-sm bg-gray-50 p-6 rounded-xl border border-gray-100">{task.description}</div>
+                                    <div className="flex flex-wrap gap-2 pt-2">{task.tags.map(tag => (<span key={tag} className="text-xs bg-white text-gray-600 px-3 py-1.5 rounded-full border border-gray-200 shadow-sm font-medium">#{tag}</span>))}</div>
+                                </div>
+                                <div className="bg-gradient-to-br from-indigo-50 to-blue-50 p-6 rounded-xl space-y-5 border border-indigo-100/50 shadow-sm">
+                                    <div className="flex justify-between items-center border-b border-indigo-100 pb-4"><span className="text-gray-500 text-sm flex items-center gap-2"><DollarSign size={16}/> 任务赏金</span><span className="text-3xl font-bold text-rose-600 font-mono tracking-tight">¥{task.reward}</span></div>
+                                    <div className="flex justify-between items-center"><span className="text-gray-500 text-sm flex items-center gap-2"><Calendar size={16}/> 截止日期</span><span className="font-bold text-gray-800">{task.deadline}</span></div>
+                                </div>
+                                {(task.submissionFile || task.submissionLink) && (
+                                    <div className="bg-blue-50/50 border border-blue-100 p-5 rounded-xl">
+                                        <h4 className="text-sm font-bold text-blue-900 mb-3 flex items-center gap-2"><Paperclip size={16}/> 提交的作品</h4>
+                                        {task.submissionFile && <div className="flex items-center gap-3 bg-white p-3 rounded-lg border border-blue-100 mb-2"><FileText size={20} className="text-blue-500"/><span className="text-sm font-medium text-gray-700 truncate">{task.submissionFile}</span></div>}
+                                        {task.submissionLink && <a href={task.submissionLink} className="text-xs text-blue-600 hover:underline flex items-center gap-1"><ExternalLink size={12}/> {task.submissionLink}</a>}
+                                        {task.submissionNote && <p className="text-xs text-gray-500 mt-2 bg-white p-2 rounded border border-gray-100 italic">"{task.submissionNote}"</p>}
+                                    </div>
+                                )}
+                                {task.feedback && (
+                                    <div className="bg-amber-50 p-6 rounded-xl border border-amber-100">
+                                        <h4 className="text-sm font-bold text-amber-900 mb-3 flex items-center gap-2"><MessageSquare size={16}/> 项目经理反馈</h4>
+                                        <div className="bg-white/60 p-3 rounded-lg text-sm text-amber-900 italic border border-amber-100">"{task.feedback}"</div>
+                                        {task.score !== undefined && <div className="mt-4 flex items-center gap-3"><span className="text-xs font-bold text-amber-700 uppercase bg-amber-200/50 px-2 py-1 rounded">最终评分</span><span className="text-2xl font-bold text-amber-600">{task.score} <span className="text-sm text-amber-400 font-medium">/ 100</span></span></div>}
+                                    </div>
+                                )}
+                            </div>
+                            <div className="w-full md:w-[400px] p-8 bg-gray-50/50 flex flex-col gap-6">
+                                {role === Role.STUDENT && (
+                                    <div className="mt-auto space-y-4">
+                                        {task.status === TaskStatus.OPEN && (
+                                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 text-center">
+                                                <div className="mb-4"><div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-3"><User size={24}/></div><h4 className="font-bold text-gray-900">报名参与</h4><p className="text-xs text-gray-500 mt-1">需先完成实名认证才可领取</p></div>
+                                                <button onClick={handleApply} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2">{userProfile?.isVerified ? "确认领取任务" : "去认证并领取"} <ArrowRight size={16}/></button>
+                                            </div>
+                                        )}
+                                        {task.status === TaskStatus.IN_PROGRESS && (
+                                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-5">
+                                                <div className="border-b border-gray-100 pb-4"><h4 className="font-bold text-gray-900 mb-2">我的报名信息</h4><div className="text-xs text-gray-500 space-y-1"><p>姓名: {task.assignedStudent}</p><p>学校: {task.studentSchool}</p><p>学号: {task.studentId}</p></div></div>
+                                                <div onClick={handleFileUpload} className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-colors ${submissionFile ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 hover:border-indigo-500 hover:bg-gray-50'}`}>{submissionFile ? <><FileText size={24} className="text-indigo-600 mb-2"/><span className="text-xs font-bold text-indigo-900 truncate max-w-full">{submissionFile}</span></> : <><Upload size={24} className="text-gray-400 mb-2"/><span className="text-xs text-gray-500">点击上传文件</span></>}</div>
+                                                <textarea placeholder="作品备注说明..." className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none h-20 resize-none" value={submissionNote} onChange={(e) => setSubmissionNote(e.target.value)} />
+                                                <button onClick={handleSubmit} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-200 transition-all">提交审核</button>
+                                            </div>
+                                        )}
+                                        {(task.status === TaskStatus.REVIEW || task.status === TaskStatus.APPROVED || task.status === TaskStatus.PAID) && (
+                                            <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 text-center"><Lock className="mx-auto mb-2 text-gray-400" size={32}/><h4 className="font-bold text-gray-600">任务已锁定</h4><p className="text-xs text-gray-500 mt-1">您已完成提交，请等待管理员处理。</p></div>
+                                        )}
+                                    </div>
+                                )}
+                                {role === Role.PM && (
+                                    <div className="mt-auto space-y-4">
+                                        {task.status === TaskStatus.OPEN && (
+                                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                                                <div className="bg-gray-50 p-3 rounded text-xs text-gray-600 mb-4">等待学生报名中...</div>
+                                                <button onClick={handleDelete} className="w-full border border-red-200 text-red-600 py-3 rounded-xl font-bold text-sm hover:bg-red-50 flex items-center justify-center gap-2"><Trash2 size={16}/> 删除任务</button>
+                                            </div>
+                                        )}
+                                        {task.status === TaskStatus.IN_PROGRESS && (
+                                             <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                                                <h4 className="font-bold text-gray-900 mb-3 flex items-center gap-2 border-b border-gray-100 pb-2"><Settings size={16} className="text-blue-600"/> 进度管理</h4>
+                                                <div className="bg-blue-50/50 p-3 rounded-lg space-y-2 mb-4"><div className="flex items-center gap-2 text-sm text-gray-700"><User size={14} className="text-blue-500"/> {task.assignedStudent}</div><div className="flex items-center gap-2 text-sm text-gray-700"><School size={14} className="text-blue-500"/> {task.studentSchool}</div></div>
+                                                <button onClick={() => { onNotify(`已向 ${task.assignedStudent} 发送催办通知`, "info"); onClose(); }} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-200 flex items-center justify-center gap-2"><BellRing size={16}/> 催办任务</button>
+                                             </div>
+                                        )}
+                                        {task.status === TaskStatus.REVIEW && (
+                                             <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-4">
+                                                <h4 className="font-bold text-gray-900 flex items-center gap-2"><CheckCircle size={18} className="text-emerald-600"/> 审核与评分</h4>
+                                                <input type="range" min="0" max="100" className="w-full accent-emerald-600 h-2 bg-gray-200 rounded-lg" value={score} onChange={(e) => setScore(Number(e.target.value))}/>
+                                                <div className="flex justify-between text-xs font-bold text-emerald-700"><span>Score: {score}</span></div>
+                                                <textarea placeholder="审核意见..." className="w-full border border-gray-300 rounded-lg p-2 text-sm h-20" value={feedback} onChange={e => setFeedback(e.target.value)} />
+                                                <div className="grid grid-cols-2 gap-3"><button onClick={handleReject} className="border border-rose-200 text-rose-600 rounded-lg py-2 text-sm font-bold hover:bg-rose-50">驳回</button><button onClick={handleApprove} className="bg-emerald-600 text-white rounded-lg py-2 text-sm font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200">通过</button></div>
+                                             </div>
+                                        )}
+                                    </div>
+                                )}
+                                {role === Role.FINANCE && task.status === TaskStatus.APPROVED && (
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mt-auto">
+                                        <h4 className="font-bold text-gray-900 mb-3 flex items-center gap-2"><DollarSign size={18} className="text-orange-600"/> 结算确认</h4>
+                                        <div className="bg-orange-50 p-4 rounded-xl space-y-2 mb-4 text-sm">
+                                            <div className="flex justify-between"><span className="text-orange-800">金额</span><span className="font-bold">¥{task.reward}</span></div>
+                                            <div className="flex justify-between"><span className="text-orange-800">收款人</span><span className="font-bold">{task.assignedStudent}</span></div>
+                                        </div>
+                                        <button onClick={handlePay} className="w-full bg-gray-900 text-white py-3 rounded-xl font-bold shadow-lg">确认支付</button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- NewTaskModal ---
+        const NewTaskModal = ({ isOpen, onClose, onCreate, onNotify }) => {
+            const [title, setTitle] = useState('');
+            const [desc, setDesc] = useState('');
+            const [reward, setReward] = useState(100);
+            const [deadline, setDeadline] = useState('');
+            const [tagInput, setTagInput] = useState('');
+
+            if (!isOpen) return null;
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!title || !desc || !deadline) return;
+
+                const newTask = {
+                    id: `t-${Date.now().toString().slice(-4)}`,
+                    title,
+                    description: desc,
+                    reward: Number(reward),
+                    tags: tagInput.split(',').map(t => t.trim()).filter(t => t),
+                    status: TaskStatus.OPEN,
+                    createdAt: new Date().toISOString(),
+                    deadline,
+                    comments: []
+                };
+
+                onCreate(newTask);
+                onNotify('新任务发布成功!', 'success');
+                setTitle(''); setDesc(''); setReward(100); setDeadline(''); setTagInput('');
+                onClose();
+            };
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+                        <div className="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50"><h2 className="text-lg font-bold text-gray-800">发布新共创任务</h2><button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button></div>
+                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                            <div><label className="block text-sm font-medium text-gray-700 mb-1">任务标题</label><input required value={title} onChange={e => setTitle(e.target.value)} type="text" className="w-full border border-gray-300 rounded-lg p-2.5 outline-none" placeholder="例如：设计海报" /></div>
+                            <div><label className="block text-sm font-medium text-gray-700 mb-1">描述</label><textarea required value={desc} onChange={e => setDesc(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 outline-none h-24" placeholder="详细需求..." /></div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div><label className="block text-sm font-medium text-gray-700 mb-1">赏金 (¥)</label><input required min="0" value={reward} onChange={e => setReward(e.target.value)} type="number" className="w-full border border-gray-300 rounded-lg p-2.5 outline-none" /></div>
+                                <div><label className="block text-sm font-medium text-gray-700 mb-1">截止日期</label><input required value={deadline} onChange={e => setDeadline(e.target.value)} type="date" className="w-full border border-gray-300 rounded-lg p-2.5 outline-none" /></div>
+                            </div>
+                            <div><label className="block text-sm font-medium text-gray-700 mb-1">标签 (逗号分隔)</label><input value={tagInput} onChange={e => setTagInput(e.target.value)} type="text" className="w-full border border-gray-300 rounded-lg p-2.5 outline-none" placeholder="设计, AI, 写作" /></div>
+                            <button type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-lg shadow-md transition-all mt-2">立即发布</button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- KanbanBoard ---
+        const KanbanBoard = ({ tasks, onTaskClick }) => {
+            const STATUS_CONFIG = [
+                { id: TaskStatus.OPEN, label: '报名中 (Recruiting)', icon: Megaphone, color: 'bg-rose-50 border-rose-200', titleColor: 'text-rose-700', badge: 'bg-rose-200 text-rose-700' },
+                { id: TaskStatus.IN_PROGRESS, label: '进行中 (In Progress)', icon: Loader2, color: 'bg-blue-50 border-blue-200', titleColor: 'text-blue-700', badge: 'bg-blue-200 text-blue-700' },
+                { id: TaskStatus.REVIEW, label: '审核中 (Review)', icon: FileSearch, color: 'bg-purple-50 border-purple-200', titleColor: 'text-purple-700', badge: 'bg-purple-200 text-purple-700' },
+                { id: TaskStatus.APPROVED, label: '待结算 (Approved)', icon: DollarSign, color: 'bg-orange-50 border-orange-200', titleColor: 'text-orange-700', badge: 'bg-orange-200 text-orange-700' },
+                { id: TaskStatus.PAID, label: '已完成 (Done)', icon: CheckCircle, color: 'bg-emerald-50 border-emerald-200', titleColor: 'text-emerald-700', badge: 'bg-emerald-200 text-emerald-700' },
+            ];
+
+            return (
+                <div className="flex h-full overflow-x-auto hide-scrollbar gap-6 pb-4">
+                {STATUS_CONFIG.map((col) => {
+                    const colTasks = tasks.filter(t => t.status === col.id);
+                    const Icon = col.icon;
+                    return (
+                        <div key={col.id} className="min-w-[320px] w-[320px] flex flex-col h-full bg-white/50 rounded-xl border border-gray-100/50 shadow-sm backdrop-blur-sm">
+                            <div className={`p-4 rounded-t-xl border-b flex items-center justify-between ${col.color} ${col.titleColor} border-white/60`}>
+                                <div className="flex items-center gap-2 font-bold text-base"><Icon size={18} /><span>{col.label}</span></div>
+                                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${col.badge}`}>{colTasks.length}</span>
+                            </div>
+                            <div className="flex-1 p-3 space-y-3 overflow-y-auto">
+                                {colTasks.length === 0 && (
+                                    <div className="h-full flex flex-col items-center justify-center text-gray-400 space-y-2 opacity-60"><div className="p-3 bg-gray-100 rounded-full"><Icon size={20} /></div><span className="text-sm font-medium">暂无任务</span></div>
+                                )}
+                                {colTasks.map(task => (
+                                    <div key={task.id} onClick={() => onTaskClick(task)} className="bg-white p-4 rounded-xl shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer border border-gray-100 group relative overflow-hidden">
+                                        <div className={`absolute left-0 top-0 bottom-0 w-1 ${col.titleColor.replace('text', 'bg')}`} />
+                                        <div className="flex justify-between items-start mb-2 pl-2">
+                                            <span className="text-[10px] font-mono text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded">#{task.id}</span>
+                                            <div className="flex items-center gap-1">
+                                                {task.score && <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100">Score: {task.score}</span>}
+                                                <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-100">¥{task.reward}</span>
+                                            </div>
+                                        </div>
+                                        <h3 className="font-bold text-gray-800 mb-2 line-clamp-2 leading-snug group-hover:text-indigo-600 transition-colors pl-2">{task.title}</h3>
+                                        <div className="flex flex-wrap gap-1 mb-3 pl-2">{task.tags.slice(0, 3).map(tag => (<span key={tag} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">{tag}</span>))}</div>
+                                        <div className="flex items-center justify-between text-xs text-gray-500 border-t pt-3 border-gray-50 pl-2">
+                                            <span className="flex items-center gap-1.5"><Clock size={12} className="text-gray-400"/> {new Date(task.deadline).toLocaleDateString()}</span>
+                                            {task.assignedStudent ? <span className="flex items-center gap-1.5 text-indigo-600 font-semibold bg-indigo-50 px-2 py-1 rounded-full"><User size={12} /> {task.assignedStudent.split(' ')[0]}</span> : <span className="text-gray-400 italic text-[11px]">待认领</span>}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    );
+                })}
+                </div>
+            );
+        };
+
+        // --- CommunityChat (Updated with Reactions) ---
+        const PRESET_REACTIONS = ['👍', '❤️', '😂', '😮', '🔥', '🎉'];
+
+        const CommunityChat = ({ userProfile }) => {
+            const [activeChannel, setActiveChannel] = useState('c-1');
+            const [inputText, setInputText] = useState('');
+            const [hoveredMessageId, setHoveredMessageId] = useState(null);
+            const [activeReactionPickerId, setActiveReactionPickerId] = useState(null);
+            const messagesEndRef = useRef(null);
+
+            const channels = [
+                { id: 'c-1', name: '🔥 燃赛官方大群', type: 'official', unread: 0 },
+                { id: 'c-2', name: '🎨 创意设计交流', type: 'public', unread: 3 },
+                { id: 'c-3', name: '💻 技术开发探讨', type: 'public', unread: 12 },
+                { id: 'c-4', name: '📢 任务发布通知', type: 'official', unread: 0 },
+            ];
+
+            const [messages, setMessages] = useState([
+                { id: 'm-1', sender: 'System', avatarSeed: 'System', content: '欢迎加入燃赛共创大群！请文明发言。', isMe: false, timestamp: '10:00', role: 'Admin', reactions: [{ emoji: '🎉', count: 5, byMe: false }] },
+                { id: 'm-2', sender: 'Alex Chen', avatarSeed: 'Alex', content: '大家好，我是做UI设计的，有需要合作的可以找我！', isMe: false, timestamp: '10:05', reactions: [] },
+                { id: 'm-3', sender: 'Sarah Lee', avatarSeed: 'Sarah', content: '请问最新的AI训练任务什么时候截止？', isMe: false, timestamp: '10:12', reactions: [] },
+                { id: 'm-4', sender: 'PM_Admin', avatarSeed: 'PM', content: '回复 @Sarah: 这周五截止哦，请抓紧时间报名。', isMe: false, timestamp: '10:15', role: 'PM', reactions: [{ emoji: '👍', count: 2, byMe: true }] },
+            ]);
+
+            const scrollToBottom = () => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); };
+            useEffect(() => { scrollToBottom(); }, [messages]);
+            useEffect(() => {
+                const handleClickOutside = () => setActiveReactionPickerId(null);
+                window.addEventListener('click', handleClickOutside);
+                return () => window.removeEventListener('click', handleClickOutside);
+            }, []);
+
+            const toggleReaction = (msgId, emoji) => {
+                setMessages(prev => prev.map(msg => {
+                    if (msg.id !== msgId) return msg;
+                    const existingReaction = msg.reactions.find(r => r.emoji === emoji);
+                    let newReactions;
+                    if (existingReaction) {
+                        if (existingReaction.byMe) {
+                            if (existingReaction.count === 1) newReactions = msg.reactions.filter(r => r.emoji !== emoji);
+                            else newReactions = msg.reactions.map(r => r.emoji === emoji ? { ...r, count: r.count - 1, byMe: false } : r);
+                        } else {
+                            newReactions = msg.reactions.map(r => r.emoji === emoji ? { ...r, count: r.count + 1, byMe: true } : r);
+                        }
+                    } else {
+                        newReactions = [...msg.reactions, { emoji, count: 1, byMe: true }];
+                    }
+                    return { ...msg, reactions: newReactions };
+                }));
+                setActiveReactionPickerId(null);
+            };
+
+            const handleSend = (e) => {
+                e?.preventDefault();
+                if (!inputText.trim()) return;
+                const newMsg = {
+                    id: `m-${Date.now()}`,
+                    sender: userProfile.name || '我 (Me)',
+                    avatarSeed: userProfile.name || 'Me',
+                    content: inputText,
+                    isMe: true,
+                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    reactions: []
+                };
+                setMessages(prev => [...prev, newMsg]);
+                setInputText('');
+                // Auto Reply Mock
+                if (Math.random() > 0.7) {
+                    setTimeout(() => {
+                        const replies = ['哇，太酷了！', '赞同！', '有道理。', '那个任务我也在看，感觉有点难。'];
+                        const replyMsg = {
+                            id: `m-r-${Date.now()}`,
+                            sender: 'Random User',
+                            avatarSeed: Math.random().toString(),
+                            content: replies[Math.floor(Math.random() * replies.length)],
+                            isMe: false,
+                            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                            reactions: []
+                        };
+                        setMessages(prev => [...prev, replyMsg]);
+                    }, 1000);
+                }
+            };
+
+            return (
+                <div className="flex h-full bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden animate-in fade-in">
+                    {/* Sidebar */}
+                    <div className="w-64 bg-gray-50 border-r border-gray-200 flex flex-col">
+                        <div className="p-4 border-b border-gray-200 bg-gray-50/50 backdrop-blur">
+                            <div className="relative"><Search className="absolute left-3 top-2.5 text-gray-400" size={16}/><input type="text" placeholder="搜索群聊..." className="w-full bg-white border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-indigo-300"/></div>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                            {channels.map(channel => (
+                                <div key={channel.id} onClick={() => setActiveChannel(channel.id)} className={`p-3 rounded-lg cursor-pointer flex items-center gap-3 transition-all ${activeChannel === channel.id ? 'bg-white shadow-sm border border-gray-100' : 'hover:bg-gray-100'}`}>
+                                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${channel.type === 'official' ? 'bg-rose-100 text-rose-600' : 'bg-indigo-100 text-indigo-600'}`}>{channel.type === 'official' ? <Bell size={20}/> : <Hash size={20}/>}</div>
+                                    <div className="flex-1 min-w-0"><div className="flex justify-between items-center"><h4 className={`font-bold text-sm truncate ${activeChannel === channel.id ? 'text-gray-900' : 'text-gray-600'}`}>{channel.name}</h4>{channel.unread > 0 && <span className="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">{channel.unread}</span>}</div><p className="text-xs text-gray-400 truncate mt-0.5">点击进入群聊...</p></div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    {/* Chat Area */}
+                    <div className="flex-1 flex flex-col bg-[#f5f5f5]">
+                        <div className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
+                            <div className="flex items-center gap-3"><h3 className="font-bold text-gray-800 text-lg">{channels.find(c => c.id === activeChannel)?.name}</h3><span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full flex items-center gap-1"><Users size={12}/> 342 人</span></div>
+                            <button className="text-gray-400 hover:text-gray-600"><MoreHorizontal size={24}/></button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                            {messages.map((msg) => (
+                                <div key={msg.id} className={`flex gap-3 group relative ${msg.isMe ? 'flex-row-reverse' : ''}`} onMouseEnter={() => setHoveredMessageId(msg.id)} onMouseLeave={() => setHoveredMessageId(null)}>
+                                    <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 bg-white shadow-sm border border-gray-100"><img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${msg.avatarSeed}`} alt="avatar" className="w-full h-full object-cover" /></div>
+                                    <div className={`max-w-[70%] flex flex-col ${msg.isMe ? 'items-end' : 'items-start'}`}>
+                                        <div className="flex items-center gap-2 mb-1"><span className="text-xs text-gray-500">{msg.sender}</span>{msg.role && <span className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 rounded font-bold">{msg.role}</span>}<span className="text-[10px] text-gray-300">{msg.timestamp}</span></div>
+                                        <div className="relative">
+                                            <div className={`px-4 py-2.5 text-sm shadow-sm break-words leading-relaxed ${msg.isMe ? 'bg-[#95ec69] text-black rounded-l-xl rounded-br-xl rounded-tr-none' : 'bg-white text-gray-800 rounded-r-xl rounded-bl-xl rounded-tl-none'}`}>{msg.content}</div>
+                                            <div className={`absolute top-0 bottom-0 flex items-center ${msg.isMe ? '-left-8' : '-right-8'} ${hoveredMessageId === msg.id || activeReactionPickerId === msg.id ? 'opacity-100' : 'opacity-0'} transition-opacity`} onClick={(e) => e.stopPropagation()}>
+                                                <button onClick={(e) => { e.stopPropagation(); setActiveReactionPickerId(activeReactionPickerId === msg.id ? null : msg.id); }} className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors shadow-sm"><SmilePlus size={16} /></button>
+                                                {activeReactionPickerId === msg.id && (
+                                                    <div className={`absolute bottom-full mb-2 ${msg.isMe ? 'right-0' : 'left-0'} bg-white shadow-xl rounded-full border border-gray-100 p-1.5 flex gap-1 z-10 animate-in zoom-in-95 duration-200`}>
+                                                        {PRESET_REACTIONS.map(emoji => ( <button key={emoji} onClick={(e) => { e.stopPropagation(); toggleReaction(msg.id, emoji); }} className="w-8 h-8 flex items-center justify-center text-lg hover:bg-gray-100 rounded-full transition-colors cursor-pointer">{emoji}</button> ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                        {msg.reactions.length > 0 && (
+                                            <div className={`flex flex-wrap gap-1.5 mt-1.5 ${msg.isMe ? 'justify-end' : 'justify-start'}`}>
+                                                {msg.reactions.map((reaction) => ( <button key={reaction.emoji} onClick={() => toggleReaction(msg.id, reaction.emoji)} className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs border transition-colors ${reaction.byMe ? 'bg-indigo-50 border-indigo-200 text-indigo-600' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'}`}><span>{reaction.emoji}</span><span className="font-semibold">{reaction.count}</span></button> ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                            <div ref={messagesEndRef} />
+                        </div>
+                        <div className="bg-white border-t border-gray-200 p-4">
+                            <div className="flex gap-2 mb-2 text-gray-400 px-2"><button className="hover:text-gray-600 transition-colors"><Smile size={20}/></button><button className="hover:text-gray-600 transition-colors"><ImageIcon size={20}/></button></div>
+                            <div className="flex gap-3"><textarea value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="发送消息..." className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300 resize-none h-12"/><button onClick={() => handleSend()} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-xl flex items-center justify-center transition-all shadow-md active:scale-95 h-12 w-16"><Send size={20} /></button></div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- FinanceDashboard ---
+        const FinanceDashboard = ({ tasks, onTaskClick }) => {
+            const pendingTasks = tasks.filter(t => t.status === TaskStatus.APPROVED);
+            const paidTasks = tasks.filter(t => t.status === TaskStatus.PAID);
+            const totalPending = pendingTasks.reduce((acc, t) => acc + t.reward, 0);
+            const totalPaid = paidTasks.reduce((acc, t) => acc + t.reward, 0);
+
+            return (
+                <div className="p-6 h-full overflow-y-auto space-y-8 animate-in fade-in duration-300">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between"><div><p className="text-sm text-gray-500 font-medium mb-1">待支付总额</p><p className="text-3xl font-bold text-orange-600">¥{totalPending.toLocaleString()}</p></div><div className="bg-orange-100 p-3 rounded-xl text-orange-600"><Clock size={24} /></div></div>
+                        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between"><div><p className="text-sm text-gray-500 font-medium mb-1">已支出总额</p><p className="text-3xl font-bold text-emerald-600">¥{totalPaid.toLocaleString()}</p></div><div className="bg-emerald-100 p-3 rounded-xl text-emerald-600"><CheckCircle size={24} /></div></div>
+                        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between"><div><p className="text-sm text-gray-500 font-medium mb-1">待处理笔数</p><p className="text-3xl font-bold text-indigo-600">{pendingTasks.length}</p></div><div className="bg-indigo-100 p-3 rounded-xl text-indigo-600"><AlertCircle size={24} /></div></div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                        <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50"><h3 className="font-bold text-gray-800 text-lg flex items-center gap-2"><DollarSign size={20} className="text-orange-500"/> 待支付列表</h3><span className="text-xs text-gray-500 bg-white px-3 py-1 rounded-full border border-gray-200">请核对金额后支付</span></div>
+                        {pendingTasks.length === 0 ? (<div className="p-12 text-center text-gray-400"><CheckCircle size={48} className="mx-auto mb-3 text-gray-300"/><p>当前没有待支付的任务</p></div>) : (
+                            <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-gray-50 text-gray-500 uppercase font-semibold"><tr><th className="px-6 py-4">ID</th><th className="px-6 py-4">名称</th><th className="px-6 py-4">承接人</th><th className="px-6 py-4">评分</th><th className="px-6 py-4">金额</th><th className="px-6 py-4">操作</th></tr></thead><tbody className="divide-y divide-gray-100">{pendingTasks.map(task => (<tr key={task.id} className="hover:bg-gray-50"><td className="px-6 py-4 font-mono text-gray-400">#{task.id}</td><td className="px-6 py-4 font-medium text-gray-800">{task.title}</td><td className="px-6 py-4">{task.assignedStudent}</td><td className="px-6 py-4"><span className="font-bold text-amber-600">{task.score}</span>/100</td><td className="px-6 py-4 font-bold text-orange-600">¥{task.reward}</td><td className="px-6 py-4"><button onClick={() => onTaskClick(task)} className="bg-gray-900 hover:bg-black text-white px-4 py-2 rounded-lg text-xs font-bold shadow-md">支付</button></td></tr>))}</tbody></table></div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // 4. 主程序 (App Component)
+        // ==========================================
+        const App = () => {
+            const [tasks, setTasks] = useState([]);
+            const [currentRole, setCurrentRole] = useState(Role.STUDENT);
+            const [currentView, setCurrentView] = useState('BOARD');
+            const [selectedTask, setSelectedTask] = useState(null);
+            const [isNewTaskOpen, setIsNewTaskOpen] = useState(false);
+            const [showRoleMenu, setShowRoleMenu] = useState(false);
+            const [notifications, setNotifications] = useState([]);
+            
+            // Filters
+            const [filterTag, setFilterTag] = useState('');
+            const [filterAssignee, setFilterAssignee] = useState('');
+            const [filterMinReward, setFilterMinReward] = useState('');
+
+            // User Profile
+            const [userProfile, setUserProfile] = useState({
+                name: '', studentId: '', school: '', phone: '', isVerified: false, skills: [], creditScore: 100
+            });
+            const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+            useEffect(() => {
+                setTasks(getTasks());
+                const savedProfile = localStorage.getItem('ransai_user_profile');
+                if (savedProfile) { try { setUserProfile(JSON.parse(savedProfile)); } catch(e) {} }
+            }, []);
+
+            useEffect(() => { saveTasks(tasks); }, [tasks]);
+
+            const saveProfile = (profile) => {
+                setUserProfile(profile);
+                localStorage.setItem('ransai_user_profile', JSON.stringify(profile));
+                setIsProfileModalOpen(false);
+            };
+
+            const addNotification = (message, type = 'success') => {
+                const id = Math.random().toString(36).substring(2, 9);
+                setNotifications(prev => [...prev, { id, message, type }]);
+                setTimeout(() => { setNotifications(prev => prev.filter(n => n.id !== id)); }, 4000);
+            };
+            const removeNotification = (id) => setNotifications(prev => prev.filter(n => n.id !== id));
+
+            const handleUpdateTask = (updatedTask) => {
+                setTasks(prev => prev.map(t => t.id === updatedTask.id ? updatedTask : t));
+                setSelectedTask(updatedTask);
+            };
+            const handleDeleteTask = (taskId) => {
+                setTasks(prev => prev.filter(t => t.id !== taskId));
+                setSelectedTask(null);
+                addNotification("任务已删除/下架", "info");
+            };
+            const handleCreateTask = (newTask) => setTasks(prev => [newTask, ...prev]);
+
+            const totalRewards = tasks.reduce((acc, t) => acc + (Number(t.reward) || 0), 0);
+            const paidRewards = tasks.filter(t => t.status === TaskStatus.PAID).reduce((acc, t) => acc + (Number(t.reward) || 0), 0);
+
+            const renderContent = () => {
+                if (currentView === 'BOARD') {
+                    const filteredTasks = tasks.filter(task => {
+                        const matchTag = filterTag ? task.tags.some(t => t.toLowerCase().includes(filterTag.toLowerCase())) : true;
+                        const matchAssignee = filterAssignee ? (task.assignedStudent || '').toLowerCase().includes(filterAssignee.toLowerCase()) : true;
+                        const matchReward = filterMinReward ? task.reward >= Number(filterMinReward) : true;
+                        return matchTag && matchAssignee && matchReward;
+                    });
+
+                    return (
+                        <div className="flex flex-col h-full">
+                            <div className="mb-4 flex flex-wrap gap-3 items-center bg-white px-4 py-3 rounded-xl border border-gray-200 shadow-sm shrink-0 animate-in fade-in slide-in-from-top-2">
+                                <div className="flex items-center gap-2 text-gray-500 font-bold text-sm mr-2"><Filter size={16} className="text-indigo-500"/><span>筛选</span></div>
+                                <div className="group flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200 focus-within:ring-2 focus-within:ring-indigo-100 focus-within:border-indigo-300 transition-all hover:border-indigo-200">
+                                    <Tag size={14} className="text-slate-400 group-focus-within:text-indigo-500 transition-colors"/><input type="text" placeholder="标签 (如 Design)" className="bg-transparent text-sm outline-none w-32 md:w-40 placeholder:text-slate-400 text-slate-700" value={filterTag} onChange={e => setFilterTag(e.target.value)}/>
+                                </div>
+                                <div className="group flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200 focus-within:ring-2 focus-within:ring-indigo-100 focus-within:border-indigo-300 transition-all hover:border-indigo-200">
+                                    <User size={14} className="text-slate-400 group-focus-within:text-indigo-500 transition-colors"/><input type="text" placeholder="承接人姓名" className="bg-transparent text-sm outline-none w-32 md:w-40 placeholder:text-slate-400 text-slate-700" value={filterAssignee} onChange={e => setFilterAssignee(e.target.value)}/>
+                                </div>
+                                <div className="group flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200 focus-within:ring-2 focus-within:ring-indigo-100 focus-within:border-indigo-300 transition-all hover:border-indigo-200">
+                                    <DollarSign size={14} className="text-slate-400 group-focus-within:text-indigo-500 transition-colors"/><input type="number" placeholder="最低赏金" className="bg-transparent text-sm outline-none w-24 placeholder:text-slate-400 text-slate-700" value={filterMinReward} onChange={e => setFilterMinReward(e.target.value)}/>
+                                </div>
+                                {(filterTag || filterAssignee || filterMinReward) && (
+                                    <button onClick={() => { setFilterTag(''); setFilterAssignee(''); setFilterMinReward(''); }} className="flex items-center gap-1 text-xs text-rose-500 hover:text-rose-700 font-bold ml-auto px-3 py-1.5 hover:bg-rose-50 rounded-lg transition-all"><XCircle size={14}/> 清除</button>
+                                )}
+                            </div>
+                            <div className="flex-1 overflow-hidden"><KanbanBoard tasks={filteredTasks} onTaskClick={setSelectedTask} /></div>
+                        </div>
+                    );
+                }
+                if (currentView === 'FINANCE') {
+                    if (currentRole !== Role.FINANCE) return <div className="flex h-full items-center justify-center text-red-500 font-bold">无权访问此页面</div>;
+                    return <FinanceDashboard tasks={tasks} onTaskClick={setSelectedTask} />;
+                }
+                if (currentView === 'COMMUNITY') return <CommunityChat userProfile={userProfile} />;
+                if (currentView === 'ANALYTICS') return <div className="flex flex-col items-center justify-center h-full text-gray-400 animate-in fade-in"><div className="bg-white p-8 rounded-2xl shadow-sm text-center"><PieChart size={64} className="mx-auto mb-4 text-indigo-200"/><h3 className="text-xl font-bold text-gray-700">数据分析中心</h3><p className="mt-2">查看项目进度与资金流向报表</p></div></div>;
+                return null;
+            };
+
+            return (
+                <div className="flex h-screen bg-slate-50 font-sans text-gray-900 overflow-hidden">
+                    {/* Sidebar */}
+                    <aside className="w-72 bg-slate-900 text-white flex flex-col shadow-2xl z-20 hidden md:flex transition-all shrink-0">
+                        <div className="p-8 flex items-center gap-4 border-b border-slate-800/60">
+                            <div className="bg-gradient-to-br from-rose-500 to-orange-600 p-3 rounded-xl shadow-lg shadow-rose-900/40"><Flame size={28} className="text-white fill-white" /></div>
+                            <div><h1 className="font-bold text-2xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-300">燃赛</h1><p className="text-[10px] text-slate-500 uppercase tracking-widest font-semibold mt-0.5">RanSai Co-Create</p></div>
+                        </div>
+                        <nav className="flex-1 px-4 py-8 space-y-6 overflow-y-auto">
+                            <div className="space-y-2">
+                                <div className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">工作台</div>
+                                <button onClick={() => setCurrentView('BOARD')} className={`w-full flex items-center gap-4 px-4 py-4 rounded-xl font-medium transition-all duration-200 group ${currentView === 'BOARD' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/50 translate-x-1' : 'text-slate-400 hover:bg-slate-800 hover:text-white hover:translate-x-1'}`}><Layout size={20} /> <span>任务看板</span></button>
+                                {currentRole === Role.FINANCE && <button onClick={() => setCurrentView('FINANCE')} className={`w-full flex items-center gap-4 px-4 py-4 rounded-xl font-medium transition-all duration-200 group ${currentView === 'FINANCE' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/50 translate-x-1' : 'text-slate-400 hover:bg-slate-800 hover:text-white hover:translate-x-1'}`}><Wallet size={20} /> <span>财务管理</span></button>}
+                            </div>
+                            <div className="space-y-2">
+                                <div className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">发现</div>
+                                <button onClick={() => setCurrentView('COMMUNITY')} className={`w-full flex items-center gap-4 px-4 py-4 rounded-xl font-medium transition-all duration-200 group ${currentView === 'COMMUNITY' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/50 translate-x-1' : 'text-slate-400 hover:bg-slate-800 hover:text-white hover:translate-x-1'}`}><Users size={20} /> <span>共创社区</span></button>
+                                <button onClick={() => setCurrentView('ANALYTICS')} className={`w-full flex items-center gap-4 px-4 py-4 rounded-xl font-medium transition-all duration-200 group ${currentView === 'ANALYTICS' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/50 translate-x-1' : 'text-slate-400 hover:bg-slate-800 hover:text-white hover:translate-x-1'}`}><PieChart size={20} /> <span>数据分析</span></button>
+                            </div>
+                            {currentRole === Role.STUDENT && (
+                                <div className="space-y-2">
+                                    <div className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">个人中心</div>
+                                    <button onClick={() => setIsProfileModalOpen(true)} className={`w-full flex items-center gap-4 px-4 py-4 rounded-xl font-medium transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-white hover:translate-x-1`}><CreditCard size={20} /> <span>我的账户 & 认证</span></button>
+                                </div>
+                            )}
+                        </nav>
+                        <div className="p-6 bg-slate-900 border-t border-slate-800">
+                            <div className="bg-slate-800/60 rounded-2xl p-5 border border-slate-700/50 backdrop-blur-sm">
+                                <p className="text-xs text-slate-400 mb-2 font-medium flex items-center gap-2"><DollarSign size={12}/> 奖金池概览</p>
+                                <div className="flex items-baseline gap-1 mb-3"><p className="text-2xl font-bold text-emerald-400">¥{paidRewards.toLocaleString()}</p><p className="text-xs text-slate-600 font-mono">/ ¥{totalRewards.toLocaleString()}</p></div>
+                                <div className="w-full bg-slate-700 h-2 rounded-full overflow-hidden"><div className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all duration-700 ease-out shadow-[0_0_10px_rgba(16,185,129,0.5)]" style={{ width: `${totalRewards > 0 ? (paidRewards/totalRewards)*100 : 0}%`}}></div></div>
+                            </div>
+                        </div>
+                    </aside>
+
+                    {/* Main Content */}
+                    <main className="flex-1 flex flex-col h-screen overflow-hidden bg-slate-50 relative">
+                        <header className="h-20 bg-white/80 backdrop-blur-md border-b border-gray-200/60 flex items-center justify-between px-8 z-10 sticky top-0">
+                            <div className="flex items-center gap-4">
+                                <h2 className="text-xl font-bold text-gray-800 tracking-tight flex items-center gap-2">
+                                    {currentView === 'BOARD' && <><Layout className="text-indigo-600"/> 任务协作看板</>}
+                                    {currentView === 'FINANCE' && <><Wallet className="text-emerald-600"/> 财务控制台</>}
+                                    {currentView === 'COMMUNITY' && <><Users className="text-indigo-600"/> 共创社区</>}
+                                    {currentView === 'ANALYTICS' && <><PieChart className="text-indigo-600"/> 数据中心</>}
+                                </h2>
+                                {currentRole === Role.STUDENT && userProfile.isVerified && <span className="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-xs font-bold flex items-center gap-1 border border-indigo-200"><Shield size={10} className="fill-indigo-700"/> 已实名认证</span>}
+                            </div>
+                            <div className="flex items-center gap-6">
+                                <div className="relative">
+                                    <button onClick={() => setShowRoleMenu(!showRoleMenu)} className={`flex items-center gap-3 px-5 py-2.5 rounded-xl transition-all text-sm font-bold border shadow-sm hover:shadow-md ${currentRole === Role.PM ? 'bg-purple-50 text-purple-700 border-purple-200' : ''} ${currentRole === Role.STUDENT ? 'bg-blue-50 text-blue-700 border-blue-200' : ''} ${currentRole === Role.FINANCE ? 'bg-orange-50 text-orange-700 border-orange-200' : ''}`}>
+                                        <span className="text-xs opacity-60 uppercase mr-1">当前角色:</span><span className="text-base">{currentRole.split(' ')[0]}</span><ChevronDown size={16} />
+                                    </button>
+                                    {showRoleMenu && (
+                                        <div className="absolute right-0 mt-3 w-64 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden py-2 animate-in fade-in slide-in-from-top-2 z-50">
+                                            <div className="px-4 py-2 text-xs font-semibold text-gray-400 uppercase">切换视角</div>
+                                            {Object.values(Role).map((r) => (
+                                                <button key={r} onClick={() => { setCurrentRole(r); setShowRoleMenu(false); if (r === Role.FINANCE) setCurrentView('FINANCE'); else if (currentView === 'FINANCE') setCurrentView('BOARD'); addNotification(`已切换至: ${r}`, 'info'); }} className={`w-full text-left px-4 py-3 text-sm hover:bg-gray-50 flex items-center gap-3 transition-colors ${currentRole === r ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-gray-600'}`}>
+                                                    {r === Role.STUDENT && <User size={18} className={currentRole === r ? 'text-indigo-600' : 'text-gray-400'}/>}
+                                                    {r === Role.PM && <Settings size={18} className={currentRole === r ? 'text-indigo-600' : 'text-gray-400'}/>}
+                                                    {r === Role.FINANCE && <DollarSign size={18} className={currentRole === r ? 'text-indigo-600' : 'text-gray-400'}/>}
+                                                    {r}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                {currentRole === Role.PM && currentView === 'BOARD' && <button onClick={() => setIsNewTaskOpen(true)} className="flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-6 py-2.5 rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all text-sm font-bold"><Plus size={18} /> 发布任务</button>}
+                                <div onClick={() => currentRole === Role.STUDENT && setIsProfileModalOpen(true)} className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 p-0.5 shadow-md cursor-pointer hover:scale-105 transition-transform"><div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden"><img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(currentRole)}`} alt="Avatar" className="w-full h-full object-cover" /></div></div>
+                            </div>
+                        </header>
+                        <div className="flex-1 overflow-hidden p-8 relative">
+                            {renderContent()}
+                            <NotificationToast notifications={notifications} onDismiss={removeNotification} />
+                        </div>
+                    </main>
+
+                    {/* Modals */}
+                    {selectedTask && <TaskModal task={selectedTask} role={currentRole} userProfile={userProfile} isOpen={!!selectedTask} onClose={() => setSelectedTask(null)} onUpdate={handleUpdateTask} onDelete={handleDeleteTask} onNotify={addNotification} onOpenProfile={() => { setSelectedTask(null); setIsProfileModalOpen(true); }} />}
+                    <NewTaskModal isOpen={isNewTaskOpen} onClose={() => setIsNewTaskOpen(false)} onCreate={handleCreateTask} onNotify={addNotification} />
+                    <UserProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} profile={userProfile} onSave={saveProfile} onNotify={addNotification} />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
